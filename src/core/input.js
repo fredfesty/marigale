@@ -1,0 +1,27 @@
+// Keyboard, gamepad, wheel or joystick, mouse and touch, folded into one state.
+const KEY = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 'drift', KeyZ: 'drift', KeyX: 'gale', ShiftLeft: 'gale', ShiftRight: 'gale', KeyH: 'honk', KeyE: 'honk', KeyB: 'honk', KeyC: 'cam', KeyV: 'cam', Enter: 'ok', NumpadEnter: 'ok', KeyP: 'pause', Escape: 'pause', Backspace: 'back', KeyM: 'mute', KeyF: 'full', KeyG: 'gfx' };
+export class Input {
+  constructor() {
+    this.k = {}; this.hit = {}; this.pad = {}; this.any = false; this.usedPad = false; this.usedTouch = false; this.sticks = {}; this.m = { x: -1, y: -1, moved: false, down: false }; this.race = false; this.typed = '';
+    addEventListener('keydown', e => { const a = KEY[e.code]; this.any = true; this.usedTouch = false; this.usedPad = false; if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) this.typed += e.key; if (a) { if (!e.repeat || 'lrud'.includes(a)) this.hit[a] = 1; this.k[a] = 1; if (!e.ctrlKey && !e.metaKey && !e.altKey) e.preventDefault(); } }); addEventListener('keyup', e => { const a = KEY[e.code]; if (a) this.k[a] = 0; }); addEventListener('blur', () => { this.k = {}; this.lost = true; });
+    addEventListener('mousemove', e => { if (this.usedTouch && !e.movementX) return; this.m.x = e.clientX; this.m.y = e.clientY; this.m.moved = true; }); addEventListener('mousedown', e => { if (this.usedTouch) return; this.m.x = e.clientX; this.m.y = e.clientY; this.m.down = true; this.any = true; });
+    // touch: the left thumb slides to steer, the right thumb has the buttons drawn by the display
+    const T = this.t = { id: null, x: 0, btn: {} }, zone = (x, y) => { const r = Math.min(innerWidth, innerHeight) * .11; let b = null, bd = 1e9; for (const z of this.zones || []) { const d = Math.hypot(x - z.x, y - z.y); if (d < Math.max(z.r * 1.3, r) && d < bd) { bd = d; b = z.k; } } return b; };
+    addEventListener('touchstart', e => { this.usedTouch = true; this.any = true; for (const t of e.changedTouches) { this.m.x = t.clientX; this.m.y = t.clientY; if (!this.race) { this.m.down = true; this.m.moved = true; continue; } const z = zone(t.clientX, t.clientY); if (z) { T.btn[t.identifier] = z; this.hit[z] = 1; } else if (t.clientX < innerWidth * .55 && T.id === null) { T.id = t.identifier; T.ox = t.clientX; T.x = 0; } } if (e.cancelable) e.preventDefault(); }, { passive: false });
+    addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === T.id) { const r = Math.min(innerWidth, innerHeight) * .15; let dx = t.clientX - T.ox; if (Math.abs(dx) > r) { T.ox = t.clientX - Math.sign(dx) * r; dx = Math.sign(dx) * r; } T.x = dx / r; } if (e.cancelable) e.preventDefault(); }, { passive: false }); const en = e => { for (const t of e.changedTouches) { if (t.identifier === T.id) { T.id = null; T.x = 0; } delete T.btn[t.identifier]; } }; addEventListener('touchend', en); addEventListener('touchcancel', en);
+  }
+  poll() {
+    const k = this.k, o = { x: (k.r ? 1 : 0) - (k.l ? 1 : 0), thr: k.u ? 1 : 0, brk: k.d ? 1 : 0, drift: !!k.drift, gale: !!k.gale, honk: false }; this.pads(o);
+    if (this.usedTouch) { const T = this.t, B = Object.values(T.btn); o.x += T.x; o.brk = B.includes('brake') ? 1 : o.brk; o.thr = B.includes('brake') ? 0 : 1; o.drift = o.drift || B.includes('drift'); o.gale = o.gale || B.includes('gale'); }
+    o.x = Math.max(-1, Math.min(1, o.x)); o.hit = this.hit; o.honk = !!this.hit.honk; o.any = this.any; o.typed = this.typed; o.mouse = { ...this.m }; this.typed = ''; this.hit = {}; this.any = false; this.m.moved = false; this.m.down = false; return o;
+  }
+  pads(o) {
+    let L = []; try { L = navigator.getGamepads ? [...navigator.getGamepads()] : []; } catch { } const P = {}; for (const g of L) {
+      if (!g || !g.connected || !g.buttons.length) continue; const std = g.mapping === 'standard', m = this.sticks[g.index + g.id] || (this.sticks[g.index + g.id] = { rest: std }), b = i => { const q = g.buttons[i]; return !!q && (q.pressed || q.value > .4); }, val = i => { const q = g.buttons[i]; return q ? Math.max(q.value, q.pressed ? 1 : 0) : 0; }; let ax = g.axes[0] || 0, ay = g.axes[1] || 0, x = 0, y = 0; if (!m.rest && Math.abs(ax) < .35 && Math.abs(ay) < .35) m.rest = true; if (!m.rest) ax = ay = 0;
+      if (Math.abs(ax) > .10) x = Math.sign(ax) * Math.min(1, (Math.abs(ax) - .10) / .78) ** 1.3; if (Math.abs(ay) > .45) y = -Math.sign(ay); if (std) { x += (b(15) ? 1 : 0) - (b(14) ? 1 : 0); y += (b(12) ? 1 : 0) - (b(13) ? 1 : 0); }
+      const q = std ? { thr: Math.max(val(7), b(0) ? 1 : 0), brk: val(6), drift: b(1) || b(5), gale: b(2) || b(4), honk: b(3) || b(10), cam: b(8), pause: b(9), ok: b(0), back: b(1) } : { thr: y > 0 ? 1 : 0, brk: y < 0 ? 1 : 0, gale: b(0), drift: b(1), honk: b(2), cam: b(3), pause: b(9), ok: b(0), back: b(1) }; q.l = x < -.6; q.r = x > .6; q.u = y > .6; q.d = y < -.6; o.x += x; o.thr = Math.max(o.thr, q.thr); o.brk = Math.max(o.brk, q.brk); let act = Math.abs(x) > .2 || y; for (const k in q) if (k !== 'thr' && k !== 'brk' && q[k]) { P[k] = true; act = true; } if (act || q.thr > .3) { this.usedPad = true; this.gp = g; }
+    }
+    for (const k in P) if (!this.pad[k]) { this.hit[k] = 1; this.any = true; } this.pad = P; o.drift = o.drift || !!P.drift; o.gale = o.gale || !!P.gale;
+  }
+  rumble(s, ms) { try { this.gp?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, s), weakMagnitude: Math.min(1, s * .7) }); } catch { } }
+}

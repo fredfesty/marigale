@@ -1,0 +1,7 @@
+// Plays whole runs with pretend drivers: node tools/balance.mjs [runs]
+import { Game } from '../src/sim/game.js'; import { Bot } from '../src/sim/bot.js'; import { STAGES, DIFF } from '../src/sim/stages.js';
+const n = +process.argv[2] || 24;
+for (const d in DIFF) for (const [who, k] of [['beginner', .12], ['casual', .4], ['good', .7], ['expert', .98]]) {
+  let fin = 0, legs = 0, left = 0, cr = 0, ps = 0, dr = 0, sp = 0, ship = 0, t = 0; const lt = {}; for (let i = 0; i < n; i++) { const g = new Game({ diff: d, seed: i + 1 }), b = new Bot(k, i * 77 + 5); let q = 0; while (!g.over && !g.done && q++ < 60 * 700) { g.step(1 / 60, b.input(g, 1 / 60)); if (!isFinite(g.x + g.s + g.v)) throw new Error('NaN'); } fin += g.done; legs += g.legN + (g.done ? 1 : g.s / g.leg.L); left += g.time; cr += g.crashes; ps += g.passes; dr += g.driftSum; sp += g.top; ship += g.done && g.shipBehind(); t += g.t; g.splits.forEach((s, j) => { const a = lt[g.route[j]] = lt[g.route[j]] || []; a.push(s); }); }
+  console.log(d.padEnd(7), who.padEnd(9), 'finish', `${fin}/${n}`.padEnd(6), 'legs', (legs / n).toFixed(1), 'left', (left / n).toFixed(0).padStart(3), 'crashes', (cr / n).toFixed(1), 'close', (ps / n).toFixed(0), 'drift', (dr / n).toFixed(0), 'top', (sp / n * 3.6).toFixed(0), 'beat ship', ship, 't', (t / n).toFixed(0), process.argv[3] ? Object.entries(lt).map(([a, b]) => a + ' ' + (b.reduce((x, y) => x + y) / b.length).toFixed(0)).join(' ') : '');
+}

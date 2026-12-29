@@ -1,0 +1,5 @@
+// Why do pretend drivers crash? node tools/crashes.mjs [skill] [diff]
+import { Game } from '../src/sim/game.js'; import { Bot } from '../src/sim/bot.js';
+const k = +(process.argv[2] ?? .98), diff = process.argv[3] || 'medium'; const n = {}, hist = {};
+for (let i = 0; i < 10; i++) { const g = new Game({ diff, seed: i + 1 }), b = new Bot(k, i * 77 + 5); let q = 0; while (!g.over && !g.done && q++ < 60 * 500) { for (const e of g.step(1 / 60, b.input(g, 1 / 60))) { if (e.e === 'crash') { const key = e.q ? 'car ' + (e.q.leg === g.leg ? '' : 'other leg ') : 'wall ' + g.leg.id; n[key] = (n[key] || 0) + 1; if (i < 2) console.log(key, 's', g.s.toFixed(0), 'L', g.leg.L, 'x', g.x.toFixed(1), 'w', g.leg.val(g.leg.w, g.s).toFixed(1), 'k', (g.leg.val(g.leg.k, g.s) * 1000).toFixed(1), 'v', g.v.toFixed(0), 'psi', g.psi.toFixed(2), 'drift', g.drift, 'q', e.q ? [e.q.k, e.q.x.toFixed(1), e.q.lane, e.q.want] .join() : ''); } else if (['bump', 'nudge', 'scrape', 'off'].includes(e.e)) n[e.e] = (n[e.e] || 0) + 1; } } }
+console.log(n);
