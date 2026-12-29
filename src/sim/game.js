@@ -6,14 +6,14 @@ export const VMAX = 80; export const VGALE = 97; export const KMH = 3.6;
 export const CARS = { pip: { hw: .78, hl: 1.45, v: [31, 38], w: 10 }, saloon: { hw: .92, hl: 2.25, v: [36, 46], w: 12 }, camper: { hw: 1, hl: 2.4, v: [27, 34], w: 10 }, milk: { hw: 1.02, hl: 2.6, v: [24, 30], w: 7 }, bus: { hw: 1.22, hl: 5, v: [28, 34], w: 6 }, logs: { hw: 1.25, hl: 5.2, v: [25, 31], w: 5 }, tanker: { hw: 1.22, hl: 5, v: [27, 33], w: 5 }, hay: { hw: 1.2, hl: 3.4, v: [18, 23], w: 4 }, telegraph: { hw: .94, hl: 2.2, v: [58, 64], w: 0 } };
 const POOL = Object.entries(CARS).flatMap(([k, c]) => Array(c.w).fill(k));
 // what a day round asks for: a time, metres of drifting, close passes
-export const goals = (L, diff) => { const i = ['easy', 'medium', 'hard'].indexOf(diff); return { time: Math.round((L - 300) / [60, 66, 71][i]) + 3, drift: Math.round(L * [.05, .08, .11][i] / 10) * 10, near: [5, 9, 14][i] }; };
+export const goals = (L, diff, busy = 1) => { const i = ['easy', 'medium', 'hard'].indexOf(diff); return { time: Math.round((L - 300) / [62, 69, 73][i]) + 3, drift: Math.round(L * [.06, .12, .17][i] / 10) * 10, near: Math.round([5, 9, 13][i] * max(.6, min(1.15, busy * busy))) }; };
 export class Game {
   // mode: 'run' five legs against the clock, 'round' one place with three stamps to win
   constructor({ diff = 'medium', mode = 'run', stage = START, seed = 1 } = {}) {
     this.D = DIFF[diff]; this.diff = diff; this.mode = mode; this.rng = makeRng(seed); this.t = 0; this.legN = 0; this.leg = new Leg(stage, { x: 0, y: 0, z: 0, h: 0 }, 0); this.prev = null; this.next = []; this.route = [stage]; this.splits = [];
     this.s = 60; this.x = 1.8; this.v = 0; this.psi = 0; this.st = 0; this.beta = 0; this.drift = 0; this.driftT = 0; this.driftM = 0; this.thr = 0; this.brk = 0; this.air = 0; this.dz = 0; this.vz = 0; this.pitch = 0; this.crash = 0; this.spin = 0; this.off = 0; this.gale = .35; this.boost = 0; this.count = 5.2; this.rt = 0; this.over = 0; this.done = false; this.out = false; this.inv = 0; this.shake = 0; this.honkT = 0; this.legT = 0;
     this.cars = []; this.ev = []; this.score = 0; this.combo = 0; this.comboT = 0; this.passes = 0; this.driftBest = 0; this.driftSum = 0; this.crashes = 0; this.top = 0; this.telegraphs = 0; this.hot = 0; this.odo = 0; this.spawnAt = 180; this.telT = 25; this.time = this.allow(this.leg) + 3; if (mode === 'run') this.fork();
-    this.goals = mode === 'round' ? goals(this.leg.L, diff) : null; for (let i = 0; i < 7; i++) this.spawn(140 + i * 90);
+    this.goals = mode === 'round' ? goals(this.leg.L, diff, this.leg.st.traffic) : null; for (let i = 0; i < 7; i++) this.spawn(140 + i * 90);
   }
   allow(leg) { const n = STAGES[leg.id].col; return Math.round(leg.L / 71 * this.D.time * (this.mode === 'round' ? 1.12 : 1 + (n === 0 ? .06 : 0) - n * .008)); }
   fork() { const S = this.leg.st; this.next = S.next ? S.next.map((id, i) => new Leg(id, this.leg.end, i ? 1 : -1)) : []; }

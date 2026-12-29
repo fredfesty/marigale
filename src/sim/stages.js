@@ -20,7 +20,7 @@ export const LEGS = 5;
 for (const k in STAGES) STAGES[k].id = k;
 export const ORDER = Object.keys(STAGES);
 export const DIFF = {
-  easy: { name: 'EASY', time: 1.34, traffic: .62, assist: .62, bump: .6, ship: .80, k: 1 },
-  medium: { name: 'MEDIUM', time: 1.15, traffic: 1, assist: .48, bump: 1, ship: .90, k: 1.5 },
+  easy: { name: 'EASY', time: 1.18, traffic: .62, assist: .62, bump: .6, ship: .88, k: 1 },
+  medium: { name: 'MEDIUM', time: 1.15, traffic: 1, assist: .48, bump: 1, ship: .97, k: 1.5 },
   hard: { name: 'HARD', time: 1.02, traffic: 1.4, assist: .34, bump: 1.25, ship: 1.0, k: 2.2 },
 };
