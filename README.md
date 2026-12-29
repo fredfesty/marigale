@@ -1,8 +1,8 @@
 # Marigale
 
-A 3D arcade road race in one HTML file, for anybody who misses the big sit-down cabinets of the late eighties. Twelve places, a braid of roads, a marigold coupe and a goose.
+A 3D arcade road race in one HTML file, for anybody who misses the big sit-down cabinets of the late eighties. Twelve places, a braid of roads, a scarlet dream car of our own design and an airship to beat.
 
-You carry the express post across the isle of Solenne. Five places in a row, a clock that only runs down, and a fork before every checkpoint. Biscuit navigates, comments and works as the horn. The airship Dowager has the same address, and she does not stop for corners.
+You take the Grand Drive across the isle of Solenne in the Marigale, a low mid-engined exotic. Five places in a row, a clock that only runs down, and a fork before every checkpoint. Short tips show how to drift until you have done it three times. The airship Dowager is heading for the same coast, and she does not stop for corners.
 
 **Play:** https://fredfesty.github.io/marigale/
 
@@ -19,7 +19,7 @@ You need a computer with a keyboard, a gamepad or a joystick. There are touch co
 | Down or S | LT | Brake |
 | Space or Z | B or RB | Drift, while turning |
 | X or Shift | X or LB | Gale, a burst of tailwind |
-| H, E or B | Y | Honk: the car ahead moves over |
+| H, E or B | Y | Horn: the car ahead moves over |
 | C | Back | Camera |
 | P or Esc / M / F / G | Start | Pause / sound / full screen / graphics |
 
